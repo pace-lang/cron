@@ -1,0 +1,120 @@
+import cron as cron
+import cron show Cron, Schedule
+import std.datetime show DateTime
+
+fn main() {
+    test("Schedule.parse 5-field, 6-field seconds, presets, macros, and named fields", () => {
+        let e1 = Schedule.parse("*/15 9-17 * JAN-DEC MON-FRI")!
+        assertEq(e1.toString(), "*/15 9-17 * JAN-DEC MON-FRI")
+        assertFalse(e1.hasSeconds)
+
+        // 2026-12-15 is a Tuesday
+        assertTrue(e1.matches(DateTime.parseIso("2026-12-15T10:30:00Z")!))
+
+        // 2026-12-19 is a Saturday
+        assertFalse(e1.matches(DateTime.parseIso("2026-12-19T10:30:00Z")!))
+
+        // 6-field second-level presets
+        let s5 = Schedule.parse(cron.EVERY_5_SECONDS)!
+        assertTrue(s5.hasSeconds)
+        assertTrue(s5.matches(DateTime.parseIso("2026-12-15T10:00:15Z")!))
+        assertFalse(s5.matches(DateTime.parseIso("2026-12-15T10:00:17Z")!))
+
+        let p5 = Schedule.parse(cron.EVERY_5_MINUTES)!
+        assertTrue(p5.matches(DateTime.parseIso("2026-12-15T10:05:00Z")!))
+        assertFalse(p5.matches(DateTime.parseIso("2026-12-15T10:07:00Z")!))
+        assertTrue(cron.matches(cron.EVERY_DAY_AT_NOON, DateTime.parseIso("2026-12-15T12:00:00Z")!)!)
+
+        assertTrue(cron.matches("@daily", DateTime.parseIso("2026-12-15T00:00:00Z")!)!)
+        assertFalse(cron.matches("@daily", DateTime.parseIso("2026-12-15T00:01:00Z")!)!)
+        assertTrue(cron.matches("@hourly", DateTime.parseIso("2026-12-15T14:00:00Z")!)!)
+        assertTrue(cron.matches("0 0 * * 7", DateTime.parseIso("2026-12-20T00:00:00Z")!)!)
+    })
+
+    test("Schedule nextAfter and nextN (5-field, 6-field seconds, and leap year)", () => {
+        let e = cron.parse("30 14 * * *")!
+        let before = DateTime.parseIso("2026-12-15T14:29:45Z")!
+        let n1 = e.nextAfter(before)!
+        assertEq(n1.toIsoString(), "2026-12-15T14:30:00.000Z")
+
+        let n2 = e.nextAfter(n1)!
+        assertEq(n2.toIsoString(), "2026-12-16T14:30:00.000Z")
+
+        let list = e.nextN(before, 3)!
+        assertEq(list.len, 3)
+        assertEq(list[0].day, 15)
+        assertEq(list[1].day, 16)
+        assertEq(list[2].day, 17)
+
+        // 6-field seconds stepping
+        let secCron = Schedule.parse(cron.EVERY_10_SECONDS)!
+        let s0 = DateTime.parseIso("2026-12-15T10:00:55Z")!
+        let s1 = secCron.nextAfter(s0)!
+        assertEq(s1.toIsoString(), "2026-12-15T10:01:00.000Z")
+        let s2 = secCron.nextAfter(s1)!
+        assertEq(s2.toIsoString(), "2026-12-15T10:01:10.000Z")
+
+        // Leap day: Feb 29
+        let leapCron = Schedule.parse("0 0 29 2 *")!
+        let from2025 = DateTime.parseIso("2025-01-01T00:00:00Z")!
+        let nextLeap = leapCron.nextAfter(from2025)!
+        assertEq(nextLeap.year, 2028)
+        assertEq(nextLeap.month, 2)
+        assertEq(nextLeap.day, 29)
+    })
+
+    test("Schedule DOM/DOW OR semantics", () => {
+        let sched = Schedule.parse("0 12 15 * 5")!
+        assertTrue(sched.matches(DateTime.parseIso("2026-12-15T12:00:00Z")!))
+        assertTrue(sched.matches(DateTime.parseIso("2026-12-18T12:00:00Z")!))
+        assertFalse(sched.matches(DateTime.parseIso("2026-12-16T12:00:00Z")!))
+    })
+
+    test("Cron class schedule, scheduleWith, isRunning, pause, resume, nextRun, close", () => {
+        let c = Cron()
+
+        let t1 = c.schedule(cron.EVERY_5_MINUTES, () => {
+        }, "cleanup")!
+
+        let t2 = c.scheduleWith(Schedule.parse(cron.EVERY_10_SECONDS)!, () => {
+        }, "heartbeat")
+
+        assertEq(t1.name, "cleanup")
+        assertEq(t2.name, "heartbeat")
+        assertEq(c.tasks().len, 2)
+        assertTrue(t1.isRunning())
+        assertOk(t1.nextRun())
+        assertEq(t2.nextRuns(3)!.len, 3)
+
+        t1.pause()
+        assertFalse(t1.isRunning())
+        t1.resume()
+        assertTrue(t1.isRunning())
+
+        c.close()
+        assertFalse(t1.isRunning())
+        assertFalse(t2.isRunning())
+        assertTrue(t1.stopped)
+        assertTrue(t2.stopped)
+
+        assertErr(c.schedule("bad cron", () => {
+        }))
+    })
+
+    test("Schedule validation errors and impossible dates", () => {
+        assertTrue(cron.isValid("0 * * * *"))
+        assertTrue(cron.isValid("*/5 * * * * *"))
+        assertFalse(cron.isValid(""))
+        assertFalse(cron.isValid("* * *"))
+        assertFalse(cron.isValid("* * * * * * *"))
+        assertFalse(cron.isValid("60 * * * *"))
+        assertFalse(cron.isValid("* 24 * * *"))
+        assertFalse(cron.isValid("* * 0 * *"))
+        assertFalse(cron.isValid("*/0 * * * *"))
+        assertFalse(cron.isValid("10-5 * * * *"))
+
+        let impossible = Schedule.parse("0 0 30 2 *")!
+        assertErr(impossible.nextAfter(DateTime.parseIso("2026-01-01T00:00:00Z")!))
+        assertErr(cron.nextAfter("bad", DateTime.parseIso("2026-01-01T00:00:00Z")!))
+    })
+}

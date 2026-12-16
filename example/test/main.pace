@@ -1,0 +1,20 @@
+import cron as cron
+import cron show Cron, Schedule
+import std.datetime show DateTime
+
+fn main() {
+    test("example uses Cron and Schedule", () => {
+        let c = Cron()
+
+        let task = c.schedule(cron.EVERY_5_SECONDS, () => {
+        }, "tick")!
+
+        assertTrue(task.isRunning())
+        c.close()
+        assertFalse(task.isRunning())
+
+        let s = Schedule.parse(cron.EVERY_15_MINUTES)!
+        let next = s.nextAfter(DateTime.parseIso("2026-12-15T10:05:00Z")!)!
+        assertEq(next.minute, 15)
+    })
+}

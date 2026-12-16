@@ -1,0 +1,16 @@
+import cron
+
+fn main() {
+    let c = Cron()
+
+    let t1 = c.schedule(EVERY_15_MINUTES, () => {
+        println("Running every 15 minutes")
+    }, name: "cleanup")!
+
+    let t2 = c.scheduleWith(Schedule.parse(EVERY_5_SECONDS)!, () => {
+        println("Heartbeat every 5 seconds")
+    }, name: "heartbeat")
+
+    println("Scheduled '${t1.name}' next=${t1.nextRun()!.toIsoString()}")
+    println("Scheduled '${t2.name}' running=${t2.isRunning()}")
+}

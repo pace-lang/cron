@@ -1,0 +1,11 @@
+[package]
+name = "cron"
+version = "0.1.0"
+description = "Standard 5-field cron expression parser, matcher, and next-run scheduler for Pace"
+license = "MIT"
+authors = ["Pace Team"]
+repository = "https://github.com/pace-lang/pace"
+keywords = ["cron", "schedule", "scheduler", "datetime", "time"]
+
+[environment]
+sdk = ">=0.2.0"
