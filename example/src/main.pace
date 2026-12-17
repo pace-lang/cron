@@ -1,4 +1,4 @@
-import cron
+import cron { Cron, Schedule, EVERY_15_MINUTES, EVERY_5_SECONDS }
 
 fn main() {
     let c = Cron()
@@ -13,4 +13,5 @@ fn main() {
 
     println("Scheduled '${t1.name}' next=${t1.nextRun()!.toIsoString()}")
     println("Scheduled '${t2.name}' running=${t2.isRunning()}")
+    c.close()
 }

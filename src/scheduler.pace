@@ -1,10 +1,10 @@
 /// Cron task runner (`Cron` & `ScheduledTask`) inspired by Dart `cron` and Elysia `cron`.
-import schedule show Schedule
-import std.datetime show DateTime
+import schedule { Schedule }
+import std.datetime { DateTime }
 import std.time as time
 
 /// Handle for a job registered on `Cron`, supporting `pause`, `resume`, `stop`, `isRunning`, `nextRun`, and `nextRuns`.
-class ScheduledTask {
+export class ScheduledTask {
     var name: string
     var schedule: Schedule
     var paused: bool
@@ -48,6 +48,7 @@ class ScheduledTask {
         } else {
             DateTime.now()
         }
+
         return self.schedule.nextAfter(now)
     }
 
@@ -58,52 +59,62 @@ class ScheduledTask {
         } else {
             DateTime.now()
         }
+
         return self.schedule.nextN(now, count)
     }
 }
 
-private async fn _runTaskLoop(task: ScheduledTask, handler: () -> Unit, utc: bool) -> Future<Unit> {
+async fn _runTaskLoop(task: ScheduledTask, handler: () -> Unit, utc: bool) -> Future<Unit> {
     var now = if utc {
         DateTime.utcNow()
     } else {
         DateTime.now()
     }
+
     let firstNext = task.schedule.nextAfter(now) catch _ {
         task.stopped = true
         return
     }
+
     var nextRunMs = firstNext.toEpochMs()
+
     while !task.stopped {
         let curMs = time.now()
+
         if curMs >= nextRunMs {
             if !task.paused {
                 task.runCount = task.runCount + 1
                 handler()
             }
+
             now = if utc {
                 DateTime.fromEpochMs(curMs)
             } else {
                 DateTime.fromLocalEpochMs(curMs)
             }
+
             let nextDt = task.schedule.nextAfter(now) catch _ {
                 task.stopped = true
                 return
             }
+
             nextRunMs = nextDt.toEpochMs()
         } else {
             let remaining = nextRunMs - curMs
+
             let sleepMs = if remaining > 250 {
                 250
             } else {
                 remaining
             }
+
             time.sleep(sleepMs)
         }
     }
 }
 
 /// Background cron scheduler (Dart `Cron()` + Elysia `cron` style).
-class Cron {
+export class Cron {
     var utc: bool
     var _tasks: List<ScheduledTask>
 
@@ -130,6 +141,31 @@ class Cron {
     /// Returns all tasks registered on this `Cron` instance.
     fn tasks() -> List<ScheduledTask> {
         return self._tasks
+    }
+
+    /// Finds the first registered task with the given `name`, or `null` if not found.
+    fn task(name: string) -> ScheduledTask? {
+        for t in self._tasks {
+            if t.name == name {
+                return t
+            }
+        }
+
+        return null
+    }
+
+    /// Stops all registered tasks matching `name`, returning `true` if at least one was stopped.
+    fn stopTask(name: string) -> bool {
+        var stoppedAny = false
+
+        for t in self._tasks {
+            if t.name == name && !t.stopped {
+                t.stop()
+                stoppedAny = true
+            }
+        }
+
+        return stoppedAny
     }
 
     /// Stops all scheduled tasks on this `Cron` instance.

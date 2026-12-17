@@ -12,7 +12,7 @@ pace add cron
 
 ### 1. Background `Cron` Scheduler (Dart & Elysia style)
 ```pace
-import cron
+import cron { Cron, Schedule, EVERY_5_SECONDS }
 
 fn main() {
     let c = Cron()
@@ -34,8 +34,8 @@ fn main() {
 
 ### 2. Schedule Matching & Next-Run Calculation
 ```pace
-import cron
-import std.datetime show DateTime
+import cron { Schedule, EVERY_15_MINUTES }
+import std.datetime { DateTime }
 
 fn main() {
     let s = Schedule.parse(EVERY_15_MINUTES)!
@@ -59,10 +59,13 @@ fn main() {
 
 ## API Overview
 
-- `Cron(utc = true)` — `.schedule(pattern, handler, name = "job")`, `.scheduleWith(schedule, handler, name = "job")`, `.tasks()`, `.stopAll()`, `.close()`
+- `Cron(utc = true)` — `.schedule(pattern, handler, name = "job")`, `.scheduleWith(schedule, handler, name = "job")`, `.tasks()`, `.task(name)`, `.stopTask(name)`, `.stopAll()`, `.close()`
 - `ScheduledTask` — `.isRunning()`, `.pause()`, `.resume()`, `.stop()`, `.nextRun()`, `.nextRuns(count = 5)`, `.runCount`, `.paused`, `.stopped`
 - `Schedule.parse(pattern)` — `.matches(dt)`, `.nextAfter(dt)`, `.nextN(dt, count)`, `.hasSeconds`, `.toString()`
 - Top-level helpers: `cron.parse(pattern)`, `cron.isValid(pattern)`, `cron.matches(pattern, dt)`, `cron.nextAfter(pattern, dt)`
+- Extensions (`import cron { CronStringExt, CronDateTimeExt }`):
+  - `CronStringExt` on `string`: `.toCronSchedule()`, `.isValidCron()`
+  - `CronDateTimeExt` on `DateTime`: `.matchesSchedule(sched)`, `.matchesCron(pattern)`, `.nextCronRun(pattern)`
 
 ## Local Development
 

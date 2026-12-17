@@ -1,0 +1,39 @@
+/// Dart-style extension blocks for cron pattern strings and `DateTime`.
+
+import schedule { Schedule }
+import std.datetime { DateTime }
+
+/// Cron parsing and validation extensions on `string`.
+export extension CronStringExt on string {
+
+    /// Parses this string as a 5-field or 6-field cron `Schedule`.
+    fn toCronSchedule() -> Result<Schedule, string> {
+        return Schedule.parse(self)
+    }
+
+    /// Returns `true` if this string is a valid cron expression.
+    fn isValidCron() -> bool {
+        return Schedule.parse(self).isOk()
+    }
+}
+
+/// Cron matching and next-run extensions on `DateTime`.
+export extension CronDateTimeExt on DateTime {
+
+    /// Returns `true` if this `DateTime` matches `sched`.
+    fn matchesSchedule(sched: Schedule) -> bool {
+        return sched.matches(self)
+    }
+
+    /// Parses `pattern` and returns whether this `DateTime` matches it.
+    fn matchesCron(pattern: string) -> Result<bool, string> {
+        let sched = Schedule.parse(pattern)?
+        return ok(sched.matches(self))
+    }
+
+    /// Parses `pattern` and returns the next matching `DateTime` strictly after `self`.
+    fn nextCronRun(pattern: string) -> Result<DateTime, string> {
+        let sched = Schedule.parse(pattern)?
+        return sched.nextAfter(self)
+    }
+}

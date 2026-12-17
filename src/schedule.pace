@@ -1,37 +1,42 @@
 /// Parsed 5-field or 6-field (with seconds) cron `Schedule`, matching, and next-run calculation.
 
-import parser show _CronField, _expandMacro, _parseField, _splitWhitespace
-import std.datetime show DateTime
+import parser { _CronField, _expandMacro, _parseField, _splitWhitespace }
+import std.datetime { DateTime }
 
-private fn _isLeapYear(year: int) -> bool {
-    return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)
+fn _isLeapYear(year: int) -> bool {
+    return year % 4 == 0 && year % 100 != 0 || year % 400 == 0
 }
 
-private fn _daysInMonth(year: int, month: int) -> int {
+fn _daysInMonth(year: int, month: int) -> int {
     if month == 2 {
         if _isLeapYear(year) {
             return 29
         }
+
         return 28
     }
+
     if month == 4 || month == 6 || month == 9 || month == 11 {
         return 30
     }
+
     return 31
 }
 
 /// Sakamoto's algorithm: returns 0 = Sunday .. 6 = Saturday.
-private fn _weekdaySun0(year: int, month: int, day: int) -> int {
+fn _weekdaySun0(year: int, month: int, day: int) -> int {
     let offsets = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4]
     var y = year
+
     if month < 3 {
         y = y - 1
     }
+
     return (y + y / 4 - y / 100 + y / 400 + offsets[month - 1] + day) % 7
 }
 
 /// A parsed 5-field (`min hour dom month dow`) or 6-field (`sec min hour dom month dow`) cron schedule.
-class Schedule {
+export class Schedule {
     var raw: string
     var hasSeconds: bool
     var _seconds: _CronField
@@ -55,25 +60,32 @@ class Schedule {
     /// Parses a 5-field or 6-field cron pattern, or `@daily`/`@hourly`/etc. macro.
     static fn parse(pattern: string) -> Result<Schedule, string> {
         let trimmed = pattern.trim()
+
         if trimmed.isEmpty {
             return error("Empty cron expression")
         }
+
         let expanded = _expandMacro(trimmed)
         let parts = _splitWhitespace(expanded)
+
         if parts.len != 5 && parts.len != 6 {
             return error("Expected 5 or 6 cron fields, got ${parts.len}")
         }
+
         let hasSec = parts.len == 6
+
         let offset = if hasSec {
             1
         } else {
             0
         }
+
         let secs = if hasSec {
             _parseField(parts[0], 0, 59, 0)?
         } else {
             _parseField("0", 0, 59, 0)?
         }
+
         let mins = _parseField(parts[offset], 0, 59, 0)?
         let hrs = _parseField(parts[offset + 1], 0, 23, 1)?
         let dom = _parseField(parts[offset + 2], 1, 31, 2)?
@@ -85,9 +97,11 @@ class Schedule {
     fn _dayMatches(year: int, month: int, day: int) -> bool {
         let domOk = self._dom.contains(day)
         let dowOk = self._dow.contains(_weekdaySun0(year, month, day))
+
         if !self._dom.isWildcard && !self._dow.isWildcard {
             return domOk || dowOk
         }
+
         return domOk && dowOk
     }
 
@@ -96,15 +110,19 @@ class Schedule {
         if self.hasSeconds && !self._seconds.contains(dt.second) {
             return false
         }
+
         if !self._minutes.contains(dt.minute) {
             return false
         }
+
         if !self._hours.contains(dt.hour) {
             return false
         }
+
         if !self._months.contains(dt.month) {
             return false
         }
+
         return self._dayMatches(dt.year, dt.month, dt.day)
     }
 
@@ -115,23 +133,29 @@ class Schedule {
         } else {
             60 - dt.second
         }
+
         let baseSec = dt.toEpochSeconds() + stepSec
+
         let startDt = if dt.isUtc {
             DateTime.fromEpochMs(baseSec * 1000)
         } else {
             DateTime.fromLocalEpochMs(baseSec * 1000)
         }
+
         var y = startDt.year
         var m = startDt.month
         var d = startDt.day
         var hh = startDt.hour
         var mm = startDt.minute
+
         var ss = if self.hasSeconds {
             startDt.second
         } else {
             0
         }
+
         let maxYear = y + 8
+
         while y <= maxYear {
             if !self._months.contains(m) {
                 m = m + 1
@@ -139,25 +163,32 @@ class Schedule {
                 hh = 0
                 mm = 0
                 ss = 0
+
                 if m > 12 {
                     m = 1
                     y = y + 1
                 }
+
                 continue
             }
+
             let dim = _daysInMonth(y, m)
+
             if d > dim {
                 m = m + 1
                 d = 1
                 hh = 0
                 mm = 0
                 ss = 0
+
                 if m > 12 {
                     m = 1
                     y = y + 1
                 }
+
                 continue
             }
+
             if !self._dayMatches(y, m, d) {
                 d = d + 1
                 hh = 0
@@ -165,50 +196,65 @@ class Schedule {
                 ss = 0
                 continue
             }
+
             if !self._hours.contains(hh) {
                 hh = hh + 1
                 mm = 0
                 ss = 0
+
                 if hh > 23 {
                     hh = 0
                     d = d + 1
                 }
+
                 continue
             }
+
             if !self._minutes.contains(mm) {
                 mm = mm + 1
                 ss = 0
+
                 if mm > 59 {
                     mm = 0
                     hh = hh + 1
+
                     if hh > 23 {
                         hh = 0
                         d = d + 1
                     }
                 }
+
                 continue
             }
+
             if !self._seconds.contains(ss) {
                 ss = ss + 1
+
                 if ss > 59 {
                     ss = 0
                     mm = mm + 1
+
                     if mm > 59 {
                         mm = 0
                         hh = hh + 1
+
                         if hh > 23 {
                             hh = 0
                             d = d + 1
                         }
                     }
                 }
+
                 continue
             }
+
             if dt.isUtc {
                 return DateTime.utc(y, m, d, hh, mm, ss, 0)
             }
+
             return DateTime.local(y, m, d, hh, mm, ss, 0)
         }
+
         return error("No matching cron time found within 8 years for '${self.raw}'")
     }
 
@@ -217,14 +263,17 @@ class Schedule {
         if count < 0 {
             return error("count must be non-negative")
         }
+
         var out: List<DateTime> = []
         var cur = dt
         var i = 0
+
         while i < count {
             cur = self.nextAfter(cur)?
             out.push(cur)
             i = i + 1
         }
+
         return ok(out)
     }
 

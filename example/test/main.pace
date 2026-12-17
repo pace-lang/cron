@@ -1,6 +1,6 @@
 import cron as cron
-import cron show Cron, Schedule
-import std.datetime show DateTime
+import cron { Cron, Schedule }
+import std.datetime { DateTime }
 
 fn main() {
     test("example uses Cron and Schedule", () => {

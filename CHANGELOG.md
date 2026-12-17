@@ -2,6 +2,17 @@
 
 All notable changes to `cron` will be documented in this file.
 
+## [0.2.0] - 2026-12-17
+
+### Added
+- **Dart-Style Extensions (`src/extensions.pace`):**
+  - `CronStringExt` on `string`: `toCronSchedule()`, `isValidCron()`.
+  - `CronDateTimeExt` on `DateTime`: `matchesSchedule(sched)`, `matchesCron(pattern)`, `nextCronRun(pattern)`.
+- `Cron.task(name)` and `Cron.stopTask(name)` for looking up and stopping scheduled tasks by name.
+
+### Changed
+- **Pace 0.2.0 Compatibility:** Added explicit `export` on public declarations (`Schedule`, `Cron`, `ScheduledTask`, `EVERY_*` presets, top-level helpers, and internal parser symbols imported by `schedule.pace`) and migrated `example/` and `README.md` to `{ ... }` brace imports.
+
 ## [0.1.0] - 2026-12-15
 
 ### Added

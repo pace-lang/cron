@@ -1,64 +1,131 @@
 /// Internal cron field parser and macro expansion helpers.
-
-private fn _monthNameToNum(tok: string) -> int? {
+fn _monthNameToNum(tok: string) -> int? {
     let u = tok.toUpper()
-    if u == "JAN" { return 1 }
-    if u == "FEB" { return 2 }
-    if u == "MAR" { return 3 }
-    if u == "APR" { return 4 }
-    if u == "MAY" { return 5 }
-    if u == "JUN" { return 6 }
-    if u == "JUL" { return 7 }
-    if u == "AUG" { return 8 }
-    if u == "SEP" { return 9 }
-    if u == "OCT" { return 10 }
-    if u == "NOV" { return 11 }
-    if u == "DEC" { return 12 }
+
+    if u == "JAN" {
+        return 1
+    }
+
+    if u == "FEB" {
+        return 2
+    }
+
+    if u == "MAR" {
+        return 3
+    }
+
+    if u == "APR" {
+        return 4
+    }
+
+    if u == "MAY" {
+        return 5
+    }
+
+    if u == "JUN" {
+        return 6
+    }
+
+    if u == "JUL" {
+        return 7
+    }
+
+    if u == "AUG" {
+        return 8
+    }
+
+    if u == "SEP" {
+        return 9
+    }
+
+    if u == "OCT" {
+        return 10
+    }
+
+    if u == "NOV" {
+        return 11
+    }
+
+    if u == "DEC" {
+        return 12
+    }
+
     return null
 }
 
-private fn _dowNameToNum(tok: string) -> int? {
+fn _dowNameToNum(tok: string) -> int? {
     let u = tok.toUpper()
-    if u == "SUN" { return 0 }
-    if u == "MON" { return 1 }
-    if u == "TUE" { return 2 }
-    if u == "WED" { return 3 }
-    if u == "THU" { return 4 }
-    if u == "FRI" { return 5 }
-    if u == "SAT" { return 6 }
+
+    if u == "SUN" {
+        return 0
+    }
+
+    if u == "MON" {
+        return 1
+    }
+
+    if u == "TUE" {
+        return 2
+    }
+
+    if u == "WED" {
+        return 3
+    }
+
+    if u == "THU" {
+        return 4
+    }
+
+    if u == "FRI" {
+        return 5
+    }
+
+    if u == "SAT" {
+        return 6
+    }
+
     return null
 }
 
-private fn _parseAtom(raw: string, minVal: int, maxVal: int, kind: int) -> Result<int, string> {
+fn _parseAtom(raw: string, minVal: int, maxVal: int, kind: int) -> Result<int, string> {
     let tok = raw.trim()
+
     if tok.isEmpty {
         return error("Empty cron value")
     }
+
     if kind == 3 {
         let m = _monthNameToNum(tok)
+
         if m != null {
             return ok(m!)
         }
     }
+
     if kind == 4 {
         let d = _dowNameToNum(tok)
+
         if d != null {
             return ok(d!)
         }
     }
+
     let n = tok.toInt() catch _ {
         return error("Invalid cron token '${tok}'")
     }
+
     if kind == 4 && n == 7 {
         return ok(0)
     }
+
     if n < minVal || n > maxVal {
         return error("Cron value ${n} out of range (${minVal}..${maxVal})")
     }
+
     return ok(n)
 }
 
-class _CronField {
+export class _CronField {
     var allowed: List<bool>
     var minVal: int
     var maxVal: int
@@ -75,60 +142,77 @@ class _CronField {
         if v < self.minVal || v > self.maxVal {
             return false
         }
+
         return self.allowed[v - self.minVal]
     }
 }
 
-fn _parseField(raw: string, minVal: int, maxVal: int, kind: int) -> Result<_CronField, string> {
+export fn _parseField(raw: string, minVal: int, maxVal: int, kind: int) -> Result<_CronField, string> {
     let field = raw.trim()
+
     if field.isEmpty {
         return error("Empty cron field")
     }
+
     let size = maxVal - minVal + 1
     var allowed: List<bool> = []
     var k = 0
+
     while k < size {
         allowed.push(false)
         k = k + 1
     }
+
     let isWild = field == "*"
     let parts = field.split(",")
     var pIdx = 0
+
     while pIdx < parts.len {
         let part = parts[pIdx].trim()
+
         if part.isEmpty {
             return error("Empty item in cron field '${field}'")
         }
+
         var rangePart = part
         var step = 1
         let slashIdx = part.indexOf("/")
+
         if slashIdx >= 0 {
             rangePart = part.sliceBytes(0, slashIdx).trim()
             let stepStr = part.sliceBytes(slashIdx + 1, part.byteLen).trim()
+
             step = stepStr.toInt() catch _ {
                 return error("Invalid cron step '${stepStr}'")
             }
+
             if step <= 0 {
                 return error("Cron step must be > 0, got ${step}")
             }
         }
+
         var start = minVal
         var end = maxVal
+
         if rangePart != "*" {
             let dashIdx = rangePart.indexOf("-")
+
             if dashIdx >= 0 {
                 let sStr = rangePart.sliceBytes(0, dashIdx)
                 let eStr = rangePart.sliceBytes(dashIdx + 1, rangePart.byteLen)
                 start = _parseAtom(sStr, minVal, maxVal, kind)?
                 end = _parseAtom(eStr, minVal, maxVal, kind)?
+
                 if kind == 4 && eStr.trim() == "7" && start > 0 {
                     end = 7
                 }
+
                 if start > end {
                     return error("Cron range start (${start}) > end (${end}) in '${part}'")
                 }
             } else {
                 start = _parseAtom(rangePart, minVal, maxVal, kind)?
+
                 if slashIdx >= 0 {
                     end = maxVal
                 } else {
@@ -136,65 +220,86 @@ fn _parseField(raw: string, minVal: int, maxVal: int, kind: int) -> Result<_Cron
                 }
             }
         }
+
         var v = start
+
         while v <= end {
             let mapped = if kind == 4 && v == 7 {
                 0
             } else {
                 v
             }
+
             allowed[mapped - minVal] = true
             v = v + step
         }
+
         pIdx = pIdx + 1
     }
+
     return ok(_CronField(allowed, minVal, maxVal, isWild))
 }
 
-fn _expandMacro(s: string) -> string {
+export fn _expandMacro(s: string) -> string {
     let lower = s.toLower()
+
     if lower == "@yearly" || lower == "@annually" {
         return "0 0 1 1 *"
     }
+
     if lower == "@monthly" {
         return "0 0 1 * *"
     }
+
     if lower == "@weekly" {
         return "0 0 * * 0"
     }
+
     if lower == "@daily" || lower == "@midnight" {
         return "0 0 * * *"
     }
+
     if lower == "@hourly" {
         return "0 * * * *"
     }
+
     return s
 }
 
-fn _splitWhitespace(s: string) -> List<string> {
+export fn _splitWhitespace(s: string) -> List<string> {
     var out: List<string> = []
     var i = 0
     let n = s.byteLen
+
     while i < n {
         while i < n {
             let b = s.byteAt(i)
+
             if b != 32 && b != 9 {
                 break
             }
+
             i = i + 1
         }
+
         if i >= n {
             break
         }
+
         let start = i
+
         while i < n {
             let b = s.byteAt(i)
+
             if b == 32 || b == 9 {
                 break
             }
+
             i = i + 1
         }
+
         out.push(s.sliceBytes(start, i))
     }
+
     return out
 }

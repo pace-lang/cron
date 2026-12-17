@@ -1,6 +1,6 @@
 import cron as cron
-import cron show Cron, Schedule
-import std.datetime show DateTime
+import cron { Cron, Schedule, CronStringExt, CronDateTimeExt }
+import std.datetime { DateTime }
 
 fn main() {
     test("Schedule.parse 5-field, 6-field seconds, presets, macros, and named fields", () => {
@@ -116,5 +116,32 @@ fn main() {
         let impossible = Schedule.parse("0 0 30 2 *")!
         assertErr(impossible.nextAfter(DateTime.parseIso("2026-01-01T00:00:00Z")!))
         assertErr(cron.nextAfter("bad", DateTime.parseIso("2026-01-01T00:00:00Z")!))
+    })
+
+    test("CronStringExt, CronDateTimeExt, and Cron task lookup/stopTask", () => {
+        assertTrue("*/5 * * * *".isValidCron())
+        assertFalse("invalid".isValidCron())
+
+        let sched = "0 12 * * *".toCronSchedule()!
+        let dt = DateTime.parseIso("2026-12-15T12:00:00Z")!
+        assertTrue(dt.matchesSchedule(sched))
+        assertTrue(dt.matchesCron("0 12 * * *")!)
+        assertEq(dt.nextCronRun("0 12 * * *")!.day, 16)
+
+        let c = Cron()
+
+        let _ = c.schedule(cron.EVERY_5_MINUTES, () => {
+        }, "alpha")!
+
+        let _ = c.schedule(cron.EVERY_10_MINUTES, () => {
+        }, "beta")!
+
+        assertNotNull(c.task("alpha"))
+        assertNull(c.task("missing"))
+        assertTrue(c.stopTask("alpha"))
+        assertFalse(c.task("alpha")!.isRunning())
+        assertTrue(c.task("beta")!.isRunning())
+        assertFalse(c.stopTask("missing"))
+        c.close()
     })
 }

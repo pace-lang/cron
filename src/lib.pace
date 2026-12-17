@@ -1,51 +1,53 @@
 /// 5-field and 6-field (seconds) cron parser, preset patterns, and background `Cron` scheduler.
 
+export import extensions
 export import schedule
 export import scheduler
-import std.datetime show DateTime
+export import extensions
+import std.datetime { DateTime }
 
 /// Readable cron pattern presets (second, minute, hour, day, week, month, year).
-let EVERY_SECOND = "* * * * * *"
-let EVERY_5_SECONDS = "*/5 * * * * *"
-let EVERY_10_SECONDS = "*/10 * * * * *"
-let EVERY_15_SECONDS = "*/15 * * * * *"
-let EVERY_30_SECONDS = "*/30 * * * * *"
-let EVERY_MINUTE = "* * * * *"
-let EVERY_5_MINUTES = "*/5 * * * *"
-let EVERY_10_MINUTES = "*/10 * * * *"
-let EVERY_15_MINUTES = "*/15 * * * *"
-let EVERY_30_MINUTES = "*/30 * * * *"
-let EVERY_HOUR = "0 * * * *"
-let EVERY_2_HOURS = "0 */2 * * *"
-let EVERY_6_HOURS = "0 */6 * * *"
-let EVERY_12_HOURS = "0 */12 * * *"
-let EVERY_DAY_AT_MIDNIGHT = "0 0 * * *"
-let EVERY_DAY_AT_1AM = "0 1 * * *"
-let EVERY_DAY_AT_NOON = "0 12 * * *"
-let EVERY_WEEK = "0 0 * * 0"
-let EVERY_WEEKDAY = "0 0 * * 1-5"
-let EVERY_WEEKEND = "0 0 * * 0,6"
-let EVERY_MONTH = "0 0 1 * *"
-let EVERY_YEAR = "0 0 1 1 *"
+export let EVERY_SECOND = "* * * * * *"
+export let EVERY_5_SECONDS = "*/5 * * * * *"
+export let EVERY_10_SECONDS = "*/10 * * * * *"
+export let EVERY_15_SECONDS = "*/15 * * * * *"
+export let EVERY_30_SECONDS = "*/30 * * * * *"
+export let EVERY_MINUTE = "* * * * *"
+export let EVERY_5_MINUTES = "*/5 * * * *"
+export let EVERY_10_MINUTES = "*/10 * * * *"
+export let EVERY_15_MINUTES = "*/15 * * * *"
+export let EVERY_30_MINUTES = "*/30 * * * *"
+export let EVERY_HOUR = "0 * * * *"
+export let EVERY_2_HOURS = "0 */2 * * *"
+export let EVERY_6_HOURS = "0 */6 * * *"
+export let EVERY_12_HOURS = "0 */12 * * *"
+export let EVERY_DAY_AT_MIDNIGHT = "0 0 * * *"
+export let EVERY_DAY_AT_1AM = "0 1 * * *"
+export let EVERY_DAY_AT_NOON = "0 12 * * *"
+export let EVERY_WEEK = "0 0 * * 0"
+export let EVERY_WEEKDAY = "0 0 * * 1-5"
+export let EVERY_WEEKEND = "0 0 * * 0,6"
+export let EVERY_MONTH = "0 0 1 * *"
+export let EVERY_YEAR = "0 0 1 1 *"
 
 /// Parses a 5-field or 6-field cron pattern string into a `Schedule`.
-fn parse(pattern: string) -> Result<Schedule, string> {
+export fn parse(pattern: string) -> Result<Schedule, string> {
     return Schedule.parse(pattern)
 }
 
 /// Returns `true` if `pattern` is a valid cron expression.
-fn isValid(pattern: string) -> bool {
+export fn isValid(pattern: string) -> bool {
     return Schedule.parse(pattern).isOk()
 }
 
 /// Parses `pattern` and returns whether `dt` matches it.
-fn matches(pattern: string, dt: DateTime) -> Result<bool, string> {
+export fn matches(pattern: string, dt: DateTime) -> Result<bool, string> {
     let parsed = Schedule.parse(pattern)?
     return ok(parsed.matches(dt))
 }
 
 /// Parses `pattern` and returns the next matching `DateTime` strictly after `dt`.
-fn nextAfter(pattern: string, dt: DateTime) -> Result<DateTime, string> {
+export fn nextAfter(pattern: string, dt: DateTime) -> Result<DateTime, string> {
     let parsed = Schedule.parse(pattern)?
     return parsed.nextAfter(dt)
 }
