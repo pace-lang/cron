@@ -87,10 +87,12 @@ async fn _runTaskLoop(task: ScheduledTask, handler: () -> Unit, utc: bool) -> Fu
                 handler()
             }
 
+            let afterMs = time.now()
+
             now = if utc {
-                DateTime.fromEpochMs(curMs)
+                DateTime.fromEpochMs(afterMs)
             } else {
-                DateTime.fromLocalEpochMs(curMs)
+                DateTime.fromLocalEpochMs(afterMs)
             }
 
             let nextDt = task.schedule.nextAfter(now) catch _ {
@@ -154,7 +156,21 @@ export class Cron {
         return null
     }
 
+    /// Removes all stopped tasks from the scheduler's internal task list.
+    fn pruneStopped() -> Unit {
+        var active: List<ScheduledTask> = []
+
+        for t in self._tasks {
+            if !t.stopped {
+                active.push(t)
+            }
+        }
+
+        self._tasks = active
+    }
+
     /// Stops all registered tasks matching `name`, returning `true` if at least one was stopped.
+    /// Call `pruneStopped()` to remove stopped tasks from `tasks()`.
     fn stopTask(name: string) -> bool {
         var stoppedAny = false
 

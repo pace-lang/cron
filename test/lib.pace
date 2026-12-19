@@ -142,6 +142,15 @@ fn main() {
         assertFalse(c.task("alpha")!.isRunning())
         assertTrue(c.task("beta")!.isRunning())
         assertFalse(c.stopTask("missing"))
+        c.pruneStopped()
+        assertNull(c.task("alpha"))
+        assertNotNull(c.task("beta"))
         c.close()
+
+        // MON-SUN day-of-week range (trailing SUN treated as 7)
+        assertTrue(cron.isValid("0 9 * * MON-SUN"))
+        let monSun = Schedule.parse("0 9 * * MON-SUN")!
+        assertTrue(monSun.matches(DateTime.parseIso("2026-12-20T09:00:00Z")!))
+        assertTrue(monSun.matches(DateTime.parseIso("2026-12-21T09:00:00Z")!))
     })
 }

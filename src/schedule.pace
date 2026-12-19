@@ -83,7 +83,7 @@ export class Schedule {
         let secs = if hasSec {
             _parseField(parts[0], 0, 59, 0)?
         } else {
-            _parseField("0", 0, 59, 0)?
+            _CronField(1, 0, 59, false)
         }
 
         let mins = _parseField(parts[offset], 0, 59, 0)?
@@ -157,18 +157,24 @@ export class Schedule {
         let maxYear = y + 8
 
         while y <= maxYear {
-            if !self._months.contains(m) {
-                m = m + 1
+            let nextM = self._months.nextFrom(m)
+
+            if nextM == null {
+                y = y + 1
+                m = 1
                 d = 1
                 hh = 0
                 mm = 0
                 ss = 0
+                continue
+            }
 
-                if m > 12 {
-                    m = 1
-                    y = y + 1
-                }
-
+            if nextM! != m {
+                m = nextM!
+                d = 1
+                hh = 0
+                mm = 0
+                ss = 0
                 continue
             }
 
@@ -197,7 +203,26 @@ export class Schedule {
                 continue
             }
 
-            if !self._hours.contains(hh) {
+            let nextH = self._hours.nextFrom(hh)
+
+            if nextH == null {
+                d = d + 1
+                hh = 0
+                mm = 0
+                ss = 0
+                continue
+            }
+
+            if nextH! != hh {
+                hh = nextH!
+                mm = 0
+                ss = 0
+                continue
+            }
+
+            let nextMin = self._minutes.nextFrom(mm)
+
+            if nextMin == null {
                 hh = hh + 1
                 mm = 0
                 ss = 0
@@ -210,7 +235,15 @@ export class Schedule {
                 continue
             }
 
-            if !self._minutes.contains(mm) {
+            if nextMin! != mm {
+                mm = nextMin!
+                ss = 0
+                continue
+            }
+
+            let nextSec = self._seconds.nextFrom(ss)
+
+            if nextSec == null {
                 mm = mm + 1
                 ss = 0
 
@@ -227,24 +260,8 @@ export class Schedule {
                 continue
             }
 
-            if !self._seconds.contains(ss) {
-                ss = ss + 1
-
-                if ss > 59 {
-                    ss = 0
-                    mm = mm + 1
-
-                    if mm > 59 {
-                        mm = 0
-                        hh = hh + 1
-
-                        if hh > 23 {
-                            hh = 0
-                            d = d + 1
-                        }
-                    }
-                }
-
+            if nextSec! != ss {
+                ss = nextSec!
                 continue
             }
 

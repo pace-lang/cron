@@ -2,6 +2,23 @@
 
 All notable changes to `cron` will be documented in this file.
 
+## [0.3.0] - 2026-12-19
+
+### Added
+- `Cron.pruneStopped()` to remove stopped tasks from the scheduler's internal task list and prevent unbounded retention in dynamic workloads.
+- Regression tests for `MON-SUN` day-of-week ranges and `Cron.pruneStopped()`.
+
+### Fixed
+- Support trailing `SUN` in day-of-week ranges (e.g. `0 9 * * MON-SUN`) by mapping `SUN` to `7` when at the end of a range with `start > 0`.
+- Re-read `time.now()` after a task handler finishes in `_runTaskLoop()` before scheduling the next run, avoiding immediate back-to-back catch-up bursts after slow handlers.
+
+### Changed
+- **Performance:**
+  - Replaced `List<bool>` in `_CronField` with a single 64-bit `int` bitmask, eliminating all 6 heap list allocations per `Schedule.parse()`.
+  - Constructed second-`0` `_CronField(1, 0, 59, false)` directly for 5-field expressions instead of calling `_parseField("0", ...)`.
+  - Added `_CronField.nextFrom(v)` and used it in `Schedule.nextAfter()` to jump straight to the next allowed month, hour, minute, or second.
+- Updated `[environment].sdk` to `>=0.3.0` (and `example/pace.toml`), and updated `repository` to `https://github.com/pace-lang/cron`.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added
